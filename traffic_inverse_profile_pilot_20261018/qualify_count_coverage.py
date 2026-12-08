@@ -1,0 +1,14 @@
+"""Resolve weight-stream coverage without combining classification and weight records."""
+from runtime import *
+import pandas as pd,numpy as np,calendar
+B=ROOT/'fem_validation_29_AA01_CN2_201804_202212'
+mm=pd.read_csv(O/'monthly_count_streams.csv');wt=mm[mm.TRF_DATA_TYPE==7].copy();assert not wt.duplicated(['YEAR','MONTH','DAY_OF_WEEK']).any()
+days=wt.groupby(['YEAR','MONTH']).NUM_DAY_OCCURRENCES.sum().rename('observed_weight_days').reset_index();days['calendar_days']=[calendar.monthrange(int(y),int(m))[1] for y,m in zip(days.YEAR,days.MONTH)];assert (days.observed_weight_days<=days.calendar_days).all();days['missing_days']=days.calendar_days-days.observed_weight_days;days['expansion_factor_calendar_over_observed']=days.calendar_days/days.observed_weight_days
+counts=pd.read_csv(B/'extracts/NALS_AXLE_VEHICLE_COUNTS/VEHICLE_CLASS_TOTAL_COUNT.csv');counts=counts[(counts.YEAR*100+counts.MONTH).between(201804,202212)&counts.LANE_TRF.eq(1)&counts.DIR_TRF.eq(7)].drop_duplicates();sums=wt.groupby(['YEAR','MONTH'])[[f'CT_SUM_{i:02}' for i in range(4,14)]].sum().reset_index();check=counts.merge(sums,on=['YEAR','MONTH'],validate='one_to_one');diffs=[]
+for c in range(4,14):diffs.extend((check[f'TOT_CT_SUM_{c:02}']-check[f'CT_SUM_{c:02}']).tolist())
+assert max(abs(np.array(diffs)))==0
+source=B/'extracts/MONTHLY_COUNT/MM_CT.csv';register([source,B/'extracts/NALS_AXLE_VEHICLE_COUNTS/VEHICLE_CLASS_TOTAL_COUNT.csv'])
+days['source_path']=str(source.relative_to(ROOT));days['source_sha256']=sha(source);days['provenance_kind']='derived';days['status']='weight_stream_day_counts_qualified';days['transformation_id']='sum-days-within-type7-only';days['native_primary_key']=days[['YEAR','MONTH']].astype(str).agg('|'.join,axis=1);days['partial_survey_months']='2018-04/2022-12 require uniform-within-month assumption; no dated daily coverage inferred';days.to_csv(O/'WEIGHT_DAY_COVERAGE.csv',index=False)
+rec=pd.read_csv(O/'COUNT_RECONCILIATION.csv');tol=.005*rec.native_class_count+1e-8;viol=(rec.native_difference.abs()>tol);rec['average_rounding_consistent_0_01']=~viol;rec.to_csv(O/'COUNT_ROUNDING_AUDIT.csv',index=False)
+summary={'months':len(days),'full_calendar_coverage_months':int(days.missing_days.eq(0).sum()),'partial_coverage_months':int(days.missing_days.gt(0).sum()),'missing_weight_days_total':int(days.missing_days.sum()),'weight_stream_class_counts_match_native_total_count':True,'average_rounded_to_0_01_arithmetic_violations':int(viol.sum()),'semantics':'source counts grouped by axle-group code; no constituent multiplicity applied; code4 exact configuration remains unavailable','monthly_ADT':'no missing-day estimation according to FHWA IMS guide; calendar expansion would be reconstructed','status':'day-count evidence resolved; no dated missing-day placement or load-unit inference','qualified_forcing':False}
+save('COUNT_COVERAGE_QUALIFICATION.json',summary);record('count_coverage','audited',summary=summary);print(json.dumps(summary))

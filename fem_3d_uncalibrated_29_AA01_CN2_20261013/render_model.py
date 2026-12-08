@@ -1,0 +1,13 @@
+from pathlib import Path
+import numpy as np,matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+from matplotlib.patches import Patch
+P=Path(__file__).resolve().parent;d=np.load(P/'PRIMARY_STATE_2022-12-07.npz');nodes=d['nodes_m'];elem=d['elements'];layers=d['physical_layer_no'];nx=len(d['x_grid'])-1;ny=len(d['y_grid'])-1;coords=nodes[elem]
+polys=[];colors=[];palette={1:'#BFA27D',2:'#D9AF40',3:'#4F7CAD',4:'#4F7CAD',5:'#4F7CAD',6:'#4F7CAD',7:'#4F7CAD'}
+faces=[([0,1,2,3],np.arange(len(elem))<nx*ny),([4,5,6,7],np.arange(len(elem))>=len(elem)-nx*ny),([0,3,7,4],np.all(np.isclose(coords[:,:,0][:,[0,3,7,4]],-4),axis=1)),([1,2,6,5],np.all(np.isclose(coords[:,:,0][:,[1,2,6,5]],4),axis=1)),([0,1,5,4],np.all(np.isclose(coords[:,:,1][:,[0,1,5,4]],0),axis=1)),([3,2,6,7],np.all(np.isclose(coords[:,:,1][:,[3,2,6,7]],152.4),axis=1))]
+for face,mask in faces:polys.extend(coords[mask][:,face,:]);colors.extend([palette[k] for k in layers[mask]])
+fig=plt.figure(figsize=(15,6));ax=fig.add_subplot(121,projection='3d');ax.add_collection3d(Poly3DCollection(polys,facecolors=colors,edgecolors=(0,0,0,.18),linewidths=.12));ax.set_xlim(-4,4);ax.set_ylim(0,152.4);ax.set_zlim(4,0);ax.set_box_aspect((1.1,2.3,.9));ax.view_init(24,-55);ax.set_axis_off();ax.set_title('Connected 3D layered mesh: 17,160 HEX8 elements\n152.4 m length × 8 m width × 4 m computational depth',fontsize=10);ax.legend(handles=[Patch(color=palette[7],label='Asphalt (layers 3–7)'),Patch(color=palette[2],label='Granular subbase (2)'),Patch(color=palette[1],label='Subgrade (1)')],loc='upper left',bbox_to_anchor=(0,.92),fontsize=8)
+x=d['x_grid'];y=d['y_grid'];s=1000*d['displacement_unloaded_m'][d['top_nodes'],2].reshape(len(y),len(x));xx,yy=np.meshgrid(x,y);ax2=fig.add_subplot(122,projection='3d');im=ax2.plot_surface(xx,yy,s,cmap='viridis',edgecolor=(0,0,0,.12),linewidth=.12,rstride=1,cstride=1);ax2.set_box_aspect((1.1,2.3,.9));ax2.invert_zaxis();ax2.view_init(24,-55);ax2.set_xticks([]);ax2.set_yticks([]);ax2.set_zlabel('Displacement (mm)',labelpad=5);ax2.set_zticks([-.1,0,.2,.4,.6]);ax2.tick_params(labelsize=8,pad=1);ax2.set_title('2018–2022 permanent surface displacement\nFull 152.4 m × 8 m surface; positive downward',fontsize=10);fig.colorbar(im,ax=ax2,shrink=.65,pad=.10,label='Displacement (mm)')
+fig.suptitle('Uncalibrated FEM — Missouri 29-AA01 / construction episode 2',fontsize=14);fig.text(.5,.02,'Visual scales differ by axis. Soil depth is a model truncation. Assumed viscosity; no rutting-profile fitting. Model remains unvalidated.',ha='center',fontsize=9);fig.subplots_adjust(left=.02,right=.94,top=.84,bottom=.1,wspace=.15);fig.savefig(P/'UNCALIBRATED_3D_MODEL_AND_DISPLACEMENT.png',dpi=180);plt.close(fig)

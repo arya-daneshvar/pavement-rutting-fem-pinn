@@ -1,0 +1,28 @@
+experiment: {name: three_layer_implementation_smoke, seed: 3103, scientific_role: software_smoke_only}
+geometry: {width_m: 4.0, depth_m: 1.5}
+materials:
+  - {name: asphalt_concrete, thickness_m: 0.183, E_mpa: 5000.0, nu: 0.35}
+  - {name: unbound_base, thickness_m: 0.300, E_mpa: 180.0, nu: 0.35}
+  - {name: subgrade, thickness_m: 1.017, E_mpa: 45.0, nu: 0.40}
+loading: {center_m: 0.0, contact_half_width_m: 0.20, peak_pressure_kpa: 700.0}
+nondimensionalization: {length_m: 1.5, stress_kpa: 700.0, modulus_mpa: 500.0}
+interfaces: {epsilon_m: 0.0005, sensitivity_values_m: [0.00025, 0.0005, 0.001]}
+network: {architecture: layerwise, hidden_layers: 4, neurons: 32, activation: tanh, enforce_load_symmetry: true, hard_boundary_transform: true}
+collocation:
+  focused_fraction: 0.40
+  resample_every: 5
+  train: {interior_per_layer: 24, surface: 16, boundary: 16, interface: 16, force: 17}
+  validation: {interior_per_layer: 32, surface: 24, boundary: 24, interface: 24, force: 25}
+training:
+  device: cpu
+  precision: float64
+  learning_rate: 0.001
+  log_every: 2
+  early_stopping_patience: 20
+  gradient_clip: 100.0
+  stages:
+    - {name: displacement_warmup, epochs: 2, weights: {equilibrium: 0, surface: 0, bottom: 10, sides: 5, interface_u: 20, interface_t: 0, force: 0}}
+    - {name: equilibrium_and_traction, epochs: 3, weights: {equilibrium: 1, surface: 10, bottom: 10, sides: 2, interface_u: 20, interface_t: 10, force: 0}}
+    - {name: full_balance, epochs: 3, weights: {equilibrium: 1, surface: 10, bottom: 10, sides: 2, interface_u: 20, interface_t: 10, force: 1}}
+fem: {nx: 30, elements_per_layer: [3, 3, 6]}
+evaluation: {grid_nx: 31, grid_nz: 21, contact_edge_exclusion_m: 0.05, interface_exclusion_m: 0.01, corner_exclusion_m: 0.04}

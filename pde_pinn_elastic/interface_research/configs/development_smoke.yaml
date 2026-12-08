@@ -1,0 +1,20 @@
+experiment: {name: interface_framework_smoke, seed: 4103}
+geometry: {width_m: 4.0, depth_m: 1.5, interface_depth_m: 0.25}
+materials: [{name: upper, E_mpa: 500.0, nu: 0.35}, {name: lower, E_mpa: 100.0, nu: 0.35}]
+loading: {center_m: 0.0, contact_half_width_m: 0.20, peak_pressure_kpa: 700.0}
+scales: {length_m: 1.5, stress_kpa: 700.0, modulus_mpa: 500.0}
+model: {architecture: layerwise_local, formulation: mixed, hidden_layers: 3, neurons: 24, hard_boundaries: true, shared_trace: false}
+interface: {strategy: fixed_penalty, evaluation: exact, epsilon_m: 0.0005, pde_margin_m: 0.0005}
+collocation:
+  train: {interior_per_layer: 16, surface: 12, boundary: 10, interface: 16, force: 33}
+  validation: {interior_per_layer: 24, surface: 16, boundary: 12, interface: 24, force: 65}
+training:
+  resample_every: 2
+  log_every: 1
+  patience: 20
+  gradient_clip: 100.0
+  stages:
+    - {name: A, epochs: 2, learning_rate: 0.001, weights: {upper_pde: 0, lower_pde: 0, surface: 0, displacement_boundary: 20, side_boundary: 20, outer_boundary: 0, interface_u: 100, interface_t: 0, force: 0, upper_constitutive: 100, lower_constitutive: 100}}
+    - {name: D, epochs: 2, learning_rate: 0.001, weights: {upper_pde: 20, lower_pde: 20, surface: 100, displacement_boundary: 20, side_boundary: 20, outer_boundary: 0, interface_u: 200, interface_t: 200, force: 200, upper_constitutive: 200, lower_constitutive: 200}}
+augmented_lagrangian: {initial_rho: 50.0, maximum_rho: 2000.0, growth: 1.5, update_frequency: 2, improvement_required: 0.9}
+benchmark: {nx: 20, elements_per_layer: [3, 6], grid_nx: 21, grid_nz_per_layer: [7, 11], contact_edge_exclusion_m: 0.05, interface_exclusion_m: 0.01, corner_exclusion_m: 0.04}

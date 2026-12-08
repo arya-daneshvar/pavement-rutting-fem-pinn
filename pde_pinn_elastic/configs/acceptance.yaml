@@ -1,0 +1,29 @@
+# Frozen first-milestone gates. All quantities are evaluated on fixed points not
+# used for gradient updates unless a boundary/interface validation set is named.
+manufactured:
+  derivative_identity_max: 1.0e-10
+  equilibrium_rmse_star: 0.02
+  displacement_nrmse: 0.05
+homogeneous:
+  equilibrium_rmse_star: 0.075
+  equilibrium_p99_star: 0.25
+  equilibrium_max_star: 1.5
+  force_imbalance_fraction: 0.12
+  surface_loss_rmse_star: 0.06
+  uz_benchmark_nrmse: 0.10
+  szz_benchmark_nrmse: 0.10
+  other_primary_field_nrmse: 0.20
+  displacement_lin_ccc: 0.95
+layered:
+  equilibrium_rmse_star: 0.075
+  force_imbalance_fraction: 0.10
+  interface_ux_rmse_star: 0.005
+  interface_uz_rmse_star: 0.005
+  interface_szz_rmse_star: 0.05
+  interface_txz_rmse_star: 0.05
+  uz_benchmark_nrmse: 0.20
+  szz_benchmark_nrmse: 0.20
+stability:
+  required_seeds: 3
+  homogeneous_uz_nrmse_each: 0.10
+  homogeneous_force_imbalance_each: 0.12
